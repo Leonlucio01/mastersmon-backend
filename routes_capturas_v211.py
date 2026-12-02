@@ -1,17 +1,19 @@
-"""Global recent Maps captures, including regional identity (MastersMon Alola V3D)."""
+"""Global recent successful Maps captures (Alola V4.1 display identity)."""
 import logging
 from fastapi import APIRouter, Query
 from database import get_connection, get_cursor, release_connection
+from regional_identity import regional_identity
 
 log = logging.getLogger(__name__)
 router_capturas_v211 = APIRouter(tags=["Lobby V2.11"])
 
+
 @router_capturas_v211.get("/pokemon/capturas-recientes")
 def capturas_recientes(limit: int = Query(default=5, ge=1, le=5)):
-    """Only successful global Maps captures; regional form comes from stored encounter.
+    """Only successful Maps captures; regional identity follows the encounter.
 
-    This endpoint does not mutate data. Regular Vulpix continues to use its
-    original name, type and sprite; Alola Vulpix uses form 10205.
+    This read-only endpoint never changes stored captures and intentionally
+    keeps the source's existing global feed semantics and response structure.
     """
     conn = get_connection()
     cur = None
@@ -19,12 +21,8 @@ def capturas_recientes(limit: int = Query(default=5, ge=1, le=5)):
         cur = get_cursor(conn)
         cur.execute("""
             SELECT l.id AS registro_id,
-                   e.pokemon_id, e.forma_id,
-                   CASE WHEN e.pokemon_id = 37 AND e.forma_id = 10205
-                        THEN 'Vulpix (Alola)' ELSE p.nombre END AS pokemon_nombre,
-                   CASE WHEN e.pokemon_id = 37 AND e.forma_id = 10205
-                        THEN 'Ice' ELSE p.tipo END AS tipo,
-                   e.es_shiny,
+                   e.pokemon_id, e.forma_id, p.nombre AS pokemon_nombre,
+                   p.tipo, e.es_shiny,
                    COALESCE(NULLIF(TRIM(u.nombre), ''), 'Entrenador') AS entrenador_nombre
             FROM public.maps_request_log AS l
             JOIN public.mapa_encuentros AS e
@@ -42,14 +40,14 @@ def capturas_recientes(limit: int = Query(default=5, ge=1, le=5)):
         for row in cur.fetchall() or []:
             species_id = int(row["pokemon_id"])
             form_id = int(row["forma_id"]) if row.get("forma_id") is not None else None
-            is_alola = species_id == 37 and form_id == 10205
+            regional = regional_identity(species_id, form_id)
             captures.append({
                 "pokemon_id": species_id,
                 "forma_id": form_id,
-                "region": "alola" if is_alola else None,
-                "variant_suffix": "a" if is_alola else "",
-                "pokemon_nombre": str(row["pokemon_nombre"]),
-                "tipo": str(row.get("tipo") or ""),
+                "region": regional.region if regional else None,
+                "variant_suffix": regional.sprite_suffix if regional else "",
+                "pokemon_nombre": regional.name if regional else str(row["pokemon_nombre"]),
+                "tipo": regional.type_label if regional else str(row.get("tipo") or ""),
                 "es_shiny": bool(row.get("es_shiny")),
                 "entrenador_nombre": str(row.get("entrenador_nombre") or "Entrenador")[:60],
             })
