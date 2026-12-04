@@ -25,9 +25,10 @@ from boss_rewards_secure import router_boss_rewards_secure
 from routes_forms_alola_v1 import router_forms_alola_v1
 from routes_alola_evolution_v4 import router_alola_evolution_v4
 from routes_dungeons import router_dungeons
+from routes_lobby_avatar import router_lobby_avatar
 
 
-BACKEND_MARKER = "mastersmon-backend-2026-11-05-boss-secure-reward-v1"
+BACKEND_MARKER = "mastersmon-backend-2026-12-04-lobby-avatar-v81"
 
 app = FastAPI(
     title="MastersMon API",
@@ -94,6 +95,7 @@ if _perf_enabled:
 # V4: regional handler precedes operational routes; other species delegate
 # to the original evolution service unchanged.
 app.include_router(router_alola_evolution_v4)
+app.include_router(router_lobby_avatar)
 app.include_router(router)
 app.include_router(router_profile_edit)
 app.include_router(router_profile_badges)
@@ -121,7 +123,7 @@ def root():
         "status": "ok",
         "message": "MastersMon API running",
         "version_backend": BACKEND_MARKER,
-        "router_loaded": ["routes_pokemon", "routes_boss_idle", "routes_payments", "routes_gyms", "trainer_onboarding_v14", "boss_server_engine", "boss_rewards_secure", "routes_forms_alola_v1"]
+        "router_loaded": ["routes_pokemon", "routes_boss_idle", "routes_payments", "routes_gyms", "trainer_onboarding_v14", "boss_server_engine", "boss_rewards_secure", "routes_forms_alola_v1", "routes_lobby_avatar"]
     }
 
 

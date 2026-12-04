@@ -78,6 +78,7 @@ def obtener_usuario_desde_payload(payload: dict) -> dict:
                 foto,
                 avatar_url,
                 avatar_id,
+                lobby_avatar,
                 rol,
                 pokedolares,
                 fecha_registro
